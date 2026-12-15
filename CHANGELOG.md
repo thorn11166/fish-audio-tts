@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom voice effects (reverb, echo)
 - Dark/Light theme toggle
 
+## [1.2.1] - 2026-12-15
+
+### Fixed
+- 🔄 Home screen kept showing "Setup Required" after restoring a backup or saving an API key, and voice discovery stayed locked. The shared ViewModels were being recreated on every recomposition; they are now remembered for the lifetime of the activity.
+- Backup restore now refreshes the current TTS model held by the shared ViewModel as well as the API configuration.
+
 ## [1.2.0] - 2026-12-15
 
 ### Added

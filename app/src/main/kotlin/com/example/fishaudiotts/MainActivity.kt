@@ -77,8 +77,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             FishAudioTTSTheme {
                 val navController = rememberNavController()
-                val sharedViewModel = SharedViewModel(this@MainActivity)
-                val settingsViewModel = SettingsViewModel(this@MainActivity)
+                // Keep the ViewModels alive across recompositions; creating them inline
+                // reset their state on every recomposition (e.g. after restoring a backup
+                // or saving the API key, the app fell back to "Setup Required").
+                val sharedViewModel = remember { SharedViewModel(this@MainActivity) }
+                val settingsViewModel = remember { SettingsViewModel(this@MainActivity) }
                 
                 val isApiConfigured by sharedViewModel.isApiConfigured.collectAsState()
                 val favoriteVoices by sharedViewModel.favoriteVoices.collectAsState()
