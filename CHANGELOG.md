@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom voice effects (reverb, echo)
 - Dark/Light theme toggle
 
+## [1.2.0] - 2026-12-15
+
+### Added
+- 💾 Backup & Restore in Settings: export all settings (including the API key), favorite voices and the default voice to a JSON file, and restore them from a backup file (with confirmation). Uses the system file picker, no storage permission needed.
+
+### Fixed
+- 📱 Settings screen now respects system bars: the Save button is no longer hidden under the navigation bar, and the header clears the status bar.
+
 ## [1.1.0] - 2026-12-15
 
 ### Changed

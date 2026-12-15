@@ -43,4 +43,10 @@ interface VoiceDao {
     
     @Query("DELETE FROM favorite_voices WHERE id = :id")
     suspend fun deleteVoiceById(id: String)
+    
+    @Query("DELETE FROM favorite_voices")
+    suspend fun deleteAll()
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(voices: List<VoiceEntity>)
 }

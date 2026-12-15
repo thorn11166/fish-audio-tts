@@ -111,8 +111,12 @@ class PreferencesManager(private val context: Context) {
     }
     
     // Default Voice
-    fun setDefaultVoiceId(voiceId: String) {
-        encryptedPrefs.edit().putString(KEY_DEFAULT_VOICE_ID, voiceId).apply()
+    fun setDefaultVoiceId(voiceId: String?) {
+        if (voiceId.isNullOrBlank()) {
+            encryptedPrefs.edit().remove(KEY_DEFAULT_VOICE_ID).apply()
+        } else {
+            encryptedPrefs.edit().putString(KEY_DEFAULT_VOICE_ID, voiceId).apply()
+        }
     }
     
     fun getDefaultVoiceId(): String? {

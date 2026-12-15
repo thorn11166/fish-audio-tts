@@ -1,5 +1,8 @@
 package com.example.fishaudiotts.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,25 +11,34 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.fishaudiotts.data.backup.BackupManager
 import com.example.fishaudiotts.ui.components.VaporwaveButton
 import com.example.fishaudiotts.ui.components.VaporwaveCard
 import com.example.fishaudiotts.ui.theme.TorBoxCard
@@ -58,6 +70,48 @@ fun SettingsScreen(
     val language by viewModel.language.collectAsState()
     val isSaving by viewModel.isSaving.collectAsState()
     val saveMessage by viewModel.saveMessage.collectAsState()
+    val backupMessage by viewModel.backupMessage.collectAsState()
+    val isBackupBusy by viewModel.isBackupBusy.collectAsState()
+    
+    // File picker for exporting a backup; the system handles storage permission
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(BackupManager.MIME_TYPE)
+    ) { uri ->
+        if (uri != null) viewModel.createBackup(uri)
+    }
+    // File picker for importing a backup; confirm before overwriting anything
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) pendingRestoreUri = uri
+    }
+    
+    pendingRestoreUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreUri = null },
+            title = { Text("Restore backup?") },
+            text = {
+                Text("This replaces all settings, favorite voices and the default voice with the contents of the backup file.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRestoreUri = null
+                    viewModel.restoreBackup(uri)
+                }) {
+                    Text("Restore", color = TorBoxGreen)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestoreUri = null }) {
+                    Text("Cancel")
+                }
+            },
+            containerColor = TorBoxBlack,
+            titleContentColor = TorBoxGreen,
+            textContentColor = TorBoxText
+        )
+    }
     
     Column(
         modifier = Modifier
@@ -68,6 +122,7 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .statusBarsPadding()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -91,9 +146,12 @@ fun SettingsScreen(
         }
         
         // Content
+        // navigationBarsPadding/imePadding keep the Save button above the system nav bar and keyboard
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp)
@@ -296,6 +354,51 @@ fun SettingsScreen(
                 }
             }
             
+            // Backup & Restore
+            VaporwaveCard(modifier = Modifier.padding(top = 12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "💾 Backup & Restore",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TorBoxGreen,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    Text(
+                        text = "Saves all settings, your API key, favorite voices and the default voice to a JSON file. The file contains your API key in plain text, so keep it private.",
+                        fontSize = 12.sp,
+                        color = TorBoxGreenLight,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VaporwaveButton(
+                            text = "Export Backup",
+                            onClick = {
+                                viewModel.clearBackupMessage()
+                                exportLauncher.launch(BackupManager.suggestedFileName())
+                            },
+                            enabled = !isBackupBusy
+                        )
+                        VaporwaveButton(
+                            text = "Import Backup",
+                            onClick = {
+                                viewModel.clearBackupMessage()
+                                importLauncher.launch(arrayOf("*/*"))
+                            },
+                            enabled = !isBackupBusy
+                        )
+                    }
+                    backupMessage?.let { message ->
+                        Text(
+                            text = message,
+                            color = TorBoxGreenLight,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(top = 10.dp)
+                        )
+                    }
+                }
+            }
+            
             // Save Button
             if (saveMessage != null) {
                 Text(
@@ -309,7 +412,8 @@ fun SettingsScreen(
             VaporwaveButton(
                 text = "Save Settings",
                 onClick = { viewModel.saveSettings() },
-                isLoading = isSaving
+                isLoading = isSaving,
+                modifier = Modifier.padding(top = 12.dp)
             )
         }
     }

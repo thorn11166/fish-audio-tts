@@ -71,6 +71,7 @@ class SharedViewModel(context: Context) : ViewModel() {
         viewModelScope.launch {
             val apiKey = preferencesManager.getApiKey()
             _isApiConfigured.value = !apiKey.isNullOrEmpty()
+            _currentTtsModel.value = preferencesManager.getTtsModel()
 
             if (!apiKey.isNullOrEmpty()) {
                 initRepository(apiKey)

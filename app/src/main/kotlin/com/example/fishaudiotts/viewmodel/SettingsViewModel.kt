@@ -1,13 +1,18 @@
 package com.example.fishaudiotts.viewmodel
 
 import android.content.Context
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.fishaudiotts.data.backup.BackupManager
 import com.example.fishaudiotts.util.Constants
 import com.example.fishaudiotts.util.PreferencesManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * ViewModel for Settings screen
@@ -19,8 +24,14 @@ class SettingsViewModel(context: Context) : ViewModel() {
         fun onSettingsChanged()
     }
     
-    private val preferencesManager = PreferencesManager(context)
+    private val appContext = context.applicationContext
+    private val preferencesManager = PreferencesManager(appContext)
+    private val backupManager = BackupManager(appContext)
     private var changeListener: SettingsChangeListener? = null
+
+    companion object {
+        private const val TAG = "SettingsViewModel"
+    }
     
     private val _apiKey = MutableStateFlow("")
     val apiKey: StateFlow<String> = _apiKey
@@ -57,6 +68,12 @@ class SettingsViewModel(context: Context) : ViewModel() {
     
     private val _saveMessage = MutableStateFlow<String?>(null)
     val saveMessage: StateFlow<String?> = _saveMessage
+    
+    private val _backupMessage = MutableStateFlow<String?>(null)
+    val backupMessage: StateFlow<String?> = _backupMessage
+    
+    private val _isBackupBusy = MutableStateFlow(false)
+    val isBackupBusy: StateFlow<Boolean> = _isBackupBusy
     
     init {
         // Load settings synchronously in init block
@@ -149,6 +166,70 @@ class SettingsViewModel(context: Context) : ViewModel() {
     
     fun clearSaveMessage() {
         _saveMessage.value = null
+    }
+    
+    fun clearBackupMessage() {
+        _backupMessage.value = null
+    }
+    
+    /**
+     * Writes all settings (including the API key), favorite voices and the default voice
+     * to the document the user picked.
+     */
+    fun createBackup(uri: Uri) {
+        viewModelScope.launch {
+            _isBackupBusy.value = true
+            _backupMessage.value = null
+            try {
+                val json = backupManager.buildBackupJson()
+                withContext(Dispatchers.IO) {
+                    val output = appContext.contentResolver.openOutputStream(uri)
+                        ?: throw IllegalStateException("Could not open the selected file for writing")
+                    output.use { stream ->
+                        stream.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                }
+                _backupMessage.value = "Backup exported successfully"
+            } catch (e: Exception) {
+                Log.e(TAG, "Backup export failed: ${e.message}", e)
+                _backupMessage.value = "Backup failed: ${e.message ?: "unknown error"}"
+            } finally {
+                _isBackupBusy.value = false
+            }
+        }
+    }
+    
+    /**
+     * Reads the picked backup file and replaces all settings, favorite voices and the default voice.
+     */
+    fun restoreBackup(uri: Uri) {
+        viewModelScope.launch {
+            _isBackupBusy.value = true
+            _backupMessage.value = null
+            try {
+                val json = withContext(Dispatchers.IO) {
+                    val input = appContext.contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("Could not open the selected file")
+                    input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }
+                val payload = BackupManager.parseBackupJson(json)
+                backupManager.applyBackup(payload)
+                
+                // Refresh the screen state from the restored preferences
+                loadSettingsSynchronously()
+                _saveMessage.value = null
+                val voiceCount = payload.voices?.size ?: 0
+                _backupMessage.value = "Backup restored: settings and $voiceCount favorite voice(s)"
+                
+                // Let the rest of the app rebuild its API client and reload favorites
+                notifySettingsChanged()
+            } catch (e: Exception) {
+                Log.e(TAG, "Backup restore failed: ${e.message}", e)
+                _backupMessage.value = "Restore failed: ${e.message ?: "unknown error"}"
+            } finally {
+                _isBackupBusy.value = false
+            }
+        }
     }
     
     fun setSettingsChangeListener(listener: SettingsChangeListener?) {
