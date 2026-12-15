@@ -18,7 +18,9 @@ data class TTSRequest(
     val format: String = "mp3",
     val sample_rate: Int? = 44100,
     val mp3_bitrate: Int = 128,
-    val latency: String = "normal",
+    val latency: String = "balanced",
+    // Optional BCP-47 tag (e.g. "en", "es-MX") for text normalization; null = auto-detect per chunk
+    val language: String? = null,
     val max_new_tokens: Int = 1024,
     val repetition_penalty: Double = 1.2,
     val min_chunk_length: Int = 50,

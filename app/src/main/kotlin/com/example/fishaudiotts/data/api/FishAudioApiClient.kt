@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
  */
 class FishAudioApiClient(
     private val apiKey: String,
-    private val ttModel: String = Constants.MODEL_S2_1_PRO_FREE,
+    private val ttModel: String = Constants.DEFAULT_TTS_MODEL,
     context: Context? = null
 ) {
     companion object {
@@ -83,7 +83,9 @@ class FishAudioApiClient(
         format: String = "mp3",
         sampleRate: Int? = 44100,
         temperature: Double = 0.7,
-        topP: Double = 0.7
+        topP: Double = 0.7,
+        latency: String = Constants.DEFAULT_LATENCY,
+        language: String? = null
     ): InputStream {
         val startTime = System.currentTimeMillis()
         val request = TTSRequest(
@@ -93,6 +95,8 @@ class FishAudioApiClient(
             top_p = topP,
             format = format,
             sample_rate = sampleRate,
+            latency = latency,
+            language = language?.takeIf { it.isNotBlank() },
             prosody = if (prosodySpeed != 1.0 || prosodyVolume != 0.0) {
                 com.example.fishaudiotts.data.api.models.ProsodyControl(
                     speed = prosodySpeed,

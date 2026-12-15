@@ -9,11 +9,48 @@ object Constants {
     const val TTS_ENDPOINT = "/v1/tts"
     const val API_TIMEOUT_SECONDS = 120L
     
-    // TTS Models
-    const val MODEL_S1 = "s1"
-    const val MODEL_S2_PRO = "s2-pro"
+    // TTS Models (Fish Audio, December 2026)
+    // S3 Pro is the recommended model; Drama 3 is the expressive model.
+    const val MODEL_S3_PRO = "s3-pro"
+    const val MODEL_S3_PRO_FREE = "s3-pro-free"
+    const val MODEL_DRAMA_3 = "drama-3"
     const val MODEL_S2_1_PRO = "s2.1-pro"
-    const val MODEL_S2_1_PRO_FREE = "s2.1-pro-free"
+    const val MODEL_S2_PRO = "s2-pro"
+    /** Retired by Fish Audio on Dec 31, 2026 — kept only for preference migration. */
+    const val MODEL_S1 = "s1"
+    const val DEFAULT_TTS_MODEL = MODEL_S3_PRO_FREE
+
+    /** Legacy model IDs and the model each one is migrated to. */
+    val LEGACY_MODEL_MIGRATIONS = mapOf(
+        "s2.1-pro-free" to MODEL_S3_PRO_FREE,
+        MODEL_S1 to MODEL_S3_PRO
+    )
+
+    /** Maps retired model IDs onto the model Fish Audio serves for them now. */
+    fun resolveModel(model: String?): String {
+        if (model.isNullOrBlank()) return DEFAULT_TTS_MODEL
+        return LEGACY_MODEL_MIGRATIONS[model] ?: model
+    }
+
+    /** S3 models tune sampling themselves: temperature/top_p are accepted but have no effect. */
+    fun isS3Model(model: String?): Boolean =
+        model == MODEL_S3_PRO || model == MODEL_S3_PRO_FREE
+
+    // Latency-quality trade-off (Fish Audio `latency` field)
+    const val LATENCY_LOW = "low"
+    const val LATENCY_BALANCED = "balanced"
+    const val LATENCY_NORMAL = "normal"
+    const val DEFAULT_LATENCY = LATENCY_BALANCED
+
+    /** `low` is not available on s3-pro-free, so fall back to balanced there. */
+    fun resolveLatency(model: String?, latency: String?): String {
+        val candidate = if (latency.isNullOrBlank()) DEFAULT_LATENCY else latency
+        return if (model == MODEL_S3_PRO_FREE && candidate == LATENCY_LOW) {
+            LATENCY_BALANCED
+        } else {
+            candidate
+        }
+    }
     
     // Audio Formats
     const val FORMAT_MP3 = "mp3"

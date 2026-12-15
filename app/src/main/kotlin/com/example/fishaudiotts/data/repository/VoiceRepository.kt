@@ -132,7 +132,9 @@ class VoiceRepository(
         format: String = "mp3",
         sampleRate: Int? = 44100,
         temperature: Double = 0.7,
-        topP: Double = 0.7
+        topP: Double = 0.7,
+        latency: String = Constants.DEFAULT_LATENCY,
+        language: String? = null
     ): Result<InputStream> {
         return try {
             val audioStream = apiClient.generateSpeech(
@@ -143,7 +145,9 @@ class VoiceRepository(
                 format = format,
                 sampleRate = sampleRate,
                 temperature = temperature,
-                topP = topP
+                topP = topP,
+                latency = latency,
+                language = language
             )
             Result.success(audioStream)
         } catch (e: Exception) {

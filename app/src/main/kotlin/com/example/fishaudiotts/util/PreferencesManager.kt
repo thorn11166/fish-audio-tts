@@ -23,7 +23,6 @@ class PreferencesManager(private val context: Context) {
         const val KEY_TTS_MODEL = "tts_model"
         const val KEY_VOICE_SPEED = "voice_speed"
         const val KEY_VOICE_VOLUME = "voice_volume"
-        const val KEY_EMOTION_ENABLED = "emotion_enabled"
         const val KEY_DEFAULT_VOICE_ID = "default_voice_id"
         const val KEY_TEMPERATURE = "temperature"
         const val KEY_TOP_P = "top_p"
@@ -31,6 +30,7 @@ class PreferencesManager(private val context: Context) {
         const val KEY_SAMPLE_RATE = "sample_rate"
         const val KEY_NORMALIZE_TEXT = "normalize_text"
         const val KEY_LATENCY_MODE = "latency_mode"
+        const val KEY_LANGUAGE = "tts_language"
     }
     
     // Lazy initialization prevents blocking app startup
@@ -78,11 +78,18 @@ class PreferencesManager(private val context: Context) {
     
     // TTS Model Management
     fun setTtsModel(model: String) {
-        encryptedPrefs.edit().putString(KEY_TTS_MODEL, model).apply()
+        encryptedPrefs.edit().putString(KEY_TTS_MODEL, Constants.resolveModel(model)).apply()
     }
     
     fun getTtsModel(): String {
-        return encryptedPrefs.getString(KEY_TTS_MODEL, Constants.MODEL_S2_1_PRO_FREE) ?: Constants.MODEL_S2_1_PRO_FREE
+        val stored = encryptedPrefs.getString(KEY_TTS_MODEL, null)
+        val resolved = Constants.resolveModel(stored)
+        if (stored != null && stored != resolved) {
+            // Migrate retired model IDs (s2.1-pro-free, s1) on read
+            encryptedPrefs.edit().putString(KEY_TTS_MODEL, resolved).apply()
+            Log.d(TAG, "Migrated TTS model $stored -> $resolved")
+        }
+        return resolved
     }
     
     // Voice Speed Management
@@ -101,15 +108,6 @@ class PreferencesManager(private val context: Context) {
     
     fun getVoiceVolume(): Float {
         return encryptedPrefs.getFloat(KEY_VOICE_VOLUME, 0.0f)
-    }
-    
-    // Emotion Control (S2-Pro feature)
-    fun setEmotionEnabled(enabled: Boolean) {
-        encryptedPrefs.edit().putBoolean(KEY_EMOTION_ENABLED, enabled).apply()
-    }
-    
-    fun isEmotionEnabled(): Boolean {
-        return encryptedPrefs.getBoolean(KEY_EMOTION_ENABLED, false)
     }
     
     // Default Voice
@@ -172,7 +170,16 @@ class PreferencesManager(private val context: Context) {
     }
     
     fun getLatencyMode(): String {
-        return encryptedPrefs.getString(KEY_LATENCY_MODE, "normal") ?: "normal"
+        return encryptedPrefs.getString(KEY_LATENCY_MODE, Constants.DEFAULT_LATENCY) ?: Constants.DEFAULT_LATENCY
+    }
+    
+    // TTS Language (BCP-47 tag used for text normalization; "" = auto-detect)
+    fun setLanguage(language: String) {
+        encryptedPrefs.edit().putString(KEY_LANGUAGE, language).apply()
+    }
+    
+    fun getLanguage(): String {
+        return encryptedPrefs.getString(KEY_LANGUAGE, "") ?: ""
     }
     
     // Clear all preferences

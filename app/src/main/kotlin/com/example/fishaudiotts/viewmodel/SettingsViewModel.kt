@@ -25,7 +25,7 @@ class SettingsViewModel(context: Context) : ViewModel() {
     private val _apiKey = MutableStateFlow("")
     val apiKey: StateFlow<String> = _apiKey
     
-    private val _ttsModel = MutableStateFlow(Constants.MODEL_S2_1_PRO_FREE)
+    private val _ttsModel = MutableStateFlow(Constants.DEFAULT_TTS_MODEL)
     val ttsModel: StateFlow<String> = _ttsModel
     
     private val _voiceSpeed = MutableStateFlow(1.0f)
@@ -33,9 +33,6 @@ class SettingsViewModel(context: Context) : ViewModel() {
     
     private val _voiceVolume = MutableStateFlow(0.0f)
     val voiceVolume: StateFlow<Float> = _voiceVolume
-    
-    private val _emotionEnabled = MutableStateFlow(false)
-    val emotionEnabled: StateFlow<Boolean> = _emotionEnabled
     
     private val _temperature = MutableStateFlow(0.7f)
     val temperature: StateFlow<Float> = _temperature
@@ -49,8 +46,11 @@ class SettingsViewModel(context: Context) : ViewModel() {
     private val _sampleRate = MutableStateFlow(44100)
     val sampleRate: StateFlow<Int> = _sampleRate
     
-    private val _latencyMode = MutableStateFlow("normal")
+    private val _latencyMode = MutableStateFlow(Constants.DEFAULT_LATENCY)
     val latencyMode: StateFlow<String> = _latencyMode
+    
+    private val _language = MutableStateFlow("")
+    val language: StateFlow<String> = _language
     
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving
@@ -70,12 +70,12 @@ class SettingsViewModel(context: Context) : ViewModel() {
         _ttsModel.value = preferencesManager.getTtsModel()
         _voiceSpeed.value = preferencesManager.getVoiceSpeed()
         _voiceVolume.value = preferencesManager.getVoiceVolume()
-        _emotionEnabled.value = preferencesManager.isEmotionEnabled()
         _temperature.value = preferencesManager.getTemperature()
         _topP.value = preferencesManager.getTopP()
         _audioFormat.value = preferencesManager.getAudioFormat()
         _sampleRate.value = preferencesManager.getSampleRate()
-        _latencyMode.value = preferencesManager.getLatencyMode()
+        _latencyMode.value = Constants.resolveLatency(_ttsModel.value, preferencesManager.getLatencyMode())
+        _language.value = preferencesManager.getLanguage()
     }
     
     fun updateApiKey(key: String) {
@@ -83,7 +83,9 @@ class SettingsViewModel(context: Context) : ViewModel() {
     }
     
     fun updateTtsModel(model: String) {
-        _ttsModel.value = model
+        _ttsModel.value = Constants.resolveModel(model)
+        // s3-pro-free does not support latency "low"
+        _latencyMode.value = Constants.resolveLatency(_ttsModel.value, _latencyMode.value)
     }
     
     fun updateVoiceSpeed(speed: Float) {
@@ -92,10 +94,6 @@ class SettingsViewModel(context: Context) : ViewModel() {
     
     fun updateVoiceVolume(volume: Float) {
         _voiceVolume.value = volume
-    }
-    
-    fun updateEmotionEnabled(enabled: Boolean) {
-        _emotionEnabled.value = enabled
     }
     
     fun updateTemperature(temp: Float) {
@@ -115,7 +113,11 @@ class SettingsViewModel(context: Context) : ViewModel() {
     }
     
     fun updateLatencyMode(mode: String) {
-        _latencyMode.value = mode
+        _latencyMode.value = Constants.resolveLatency(_ttsModel.value, mode)
+    }
+    
+    fun updateLanguage(language: String) {
+        _language.value = language
     }
     
     fun saveSettings() {
@@ -126,12 +128,12 @@ class SettingsViewModel(context: Context) : ViewModel() {
                 preferencesManager.setTtsModel(_ttsModel.value)
                 preferencesManager.setVoiceSpeed(_voiceSpeed.value)
                 preferencesManager.setVoiceVolume(_voiceVolume.value)
-                preferencesManager.setEmotionEnabled(_emotionEnabled.value)
                 preferencesManager.setTemperature(_temperature.value)
                 preferencesManager.setTopP(_topP.value)
                 preferencesManager.setAudioFormat(_audioFormat.value)
                 preferencesManager.setSampleRate(_sampleRate.value)
                 preferencesManager.setLatencyMode(_latencyMode.value)
+                preferencesManager.setLanguage(_language.value)
                 
                 _saveMessage.value = "Settings saved successfully!"
                 

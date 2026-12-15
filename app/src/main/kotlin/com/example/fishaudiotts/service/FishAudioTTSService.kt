@@ -11,6 +11,7 @@ import android.util.Log
 import com.example.fishaudiotts.data.api.FishAudioApiClient
 import com.example.fishaudiotts.data.db.AppDatabase
 import com.example.fishaudiotts.data.repository.VoiceRepository
+import com.example.fishaudiotts.util.Constants
 import com.example.fishaudiotts.util.PreferencesManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -134,11 +135,17 @@ class FishAudioTTSService : TextToSpeechService() {
             val defaultVoice = repo.getDefaultVoice()
             val voiceId = defaultVoice.first()?.referenceId
 
+            val model = preferencesManager.getTtsModel()
             val result = repo.generateSpeech(
                 text = text,
                 referenceId = voiceId,
+                prosodySpeed = preferencesManager.getVoiceSpeed().toDouble(),
+                prosodyVolume = preferencesManager.getVoiceVolume().toDouble(),
+                temperature = preferencesManager.getTemperature().toDouble(),
                 format = "mp3",
-                sampleRate = SAMPLE_RATE
+                sampleRate = SAMPLE_RATE,
+                latency = Constants.resolveLatency(model, preferencesManager.getLatencyMode()),
+                language = preferencesManager.getLanguage().ifBlank { null }
             )
 
             result.getOrNull()?.let { audioStream ->

@@ -19,6 +19,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom voice effects (reverb, echo)
 - Dark/Light theme toggle
 
+## [1.1.0] - 2026-12-15
+
+### Changed
+- 🔄 Updated TTS models for the Fish Audio December 2026 lineup:
+  - Default model is now **S3 Pro Free** (`s3-pro-free`), replacing the retired `s2.1-pro-free`
+  - Added **S3 Pro** (`s3-pro`) and **Drama 3** (`drama-3`)
+  - Existing saved preferences using `s2.1-pro-free` migrate to `s3-pro-free`; `s1` migrates to `s3-pro`
+  - Removed the retired `s1` model from the picker (retired by Fish Audio on Dec 31, 2026)
+- ⚡ Latency setting is now wired up: Balanced (default), Low (S3 Pro only), Normal (best quality)
+- 🌐 Added Language setting (Auto-detect or a specific BCP-47 language) for number/date/unit normalization
+- 🎙️ Speed, volume, temperature, latency and language settings are now passed through by the system TTS service
+
+### Removed
+- Emotion Control toggle (was saved but never used; S1 parenthesis tags are obsolete)
+
+### Fixed
+- Temperature slider is hidden on S3 models, which tune sampling automatically
+
 ## [1.0.0] - 2026-03-28
 
 ### Added

@@ -31,7 +31,7 @@ class SharedViewModel(context: Context) : ViewModel() {
     private val _isApiConfigured = MutableStateFlow(false)
     val isApiConfigured: StateFlow<Boolean> = _isApiConfigured
 
-    private val _currentTtsModel = MutableStateFlow(Constants.MODEL_S2_1_PRO_FREE)
+    private val _currentTtsModel = MutableStateFlow(Constants.DEFAULT_TTS_MODEL)
     val currentTtsModel: StateFlow<String> = _currentTtsModel
 
     private val _defaultVoice = MutableStateFlow<VoiceEntity?>(null)
