@@ -19,6 +19,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom voice effects (reverb, echo)
 - Dark/Light theme toggle
 
+## [1.3.0] - 2026-12-15
+
+### Changed
+- 🎨 Full Material 3 (Material You) redesign replacing the vaporwave theme:
+  - Dynamic color on Android 12+, with a green light/dark fallback palette on older devices; follows the system light/dark setting
+  - Top app bars on all secondary screens, scaffold-based inset handling across the app
+  - Cards, buttons, radio rows, tabs, dropdowns and dialogs now use Material 3 components
+  - Settings: language picker is now a dropdown; model and latency choices use radio rows
+  - Home: status card and navigation cards with tinted icon badges
+  - My voices: add-voice form is now a dialog; playful pill badges for the default voice
+  - Debug logs: Material tabs, tonal cards and status pills
+  - Removed vaporwave gradient, neon colors and emoji headers
+
 ## [1.2.1] - 2026-12-15
 
 ### Fixed

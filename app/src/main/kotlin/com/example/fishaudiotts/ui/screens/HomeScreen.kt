@@ -5,33 +5,41 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.fishaudiotts.ui.components.VaporwaveButton
-import com.example.fishaudiotts.ui.components.VaporwaveCard
-import com.example.fishaudiotts.ui.theme.TorBoxCard
-import com.example.fishaudiotts.ui.theme.TorBoxGreenLight
-import com.example.fishaudiotts.ui.theme.TorBoxGreen
-import com.example.fishaudiotts.ui.theme.TorBoxText
-import com.example.fishaudiotts.ui.theme.vaporwaveGradient
+import com.example.fishaudiotts.ui.components.AppButton
+import com.example.fishaudiotts.ui.components.AppButtonStyle
+import com.example.fishaudiotts.ui.components.AppCard
 
 /**
  * Home Screen - Main navigation hub
@@ -44,168 +52,194 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToLogs: () -> Unit = {}
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(vaporwaveGradient)
-    ) {
+    Scaffold { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "🎙️ Fish Audio TTS",
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TorBoxGreen,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Mic,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column {
+                    Text(
+                        text = "Fish Audio TTS",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Text(
+                        text = "Fish Audio voices on your device",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-            
-            // Status Card
+
+            // Status card
             if (!isApiConfigured) {
-                VaporwaveCard {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "⚠️ Setup Required",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TorBoxGreen,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                AppCard(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
                         )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Configure your Fish Audio API key in Settings to get started.",
-                            fontSize = 14.sp,
-                            color = TorBoxText,
-                            modifier = Modifier.padding(bottom = 16.dp)
-                        )
-                        VaporwaveButton(
-                            text = "Go to Settings",
-                            onClick = onNavigateToSettings
+                            text = "Setup required",
+                            style = MaterialTheme.typography.titleMedium
                         )
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Add your Fish Audio API key in Settings to start generating speech.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    AppButton(
+                        text = "Open Settings",
+                        onClick = onNavigateToSettings,
+                        style = AppButtonStyle.TONAL
+                    )
                 }
             } else {
-                VaporwaveCard {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "✨ Ready to Speak",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TorBoxGreen,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                AppCard(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null
                         )
-                        Text(
-                            text = "API configured and ready to generate speech.",
-                            fontSize = 14.sp,
-                            color = TorBoxText
-                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "Ready to speak",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = "API key configured and your voices are synced.",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
             }
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            // Main Navigation Buttons
-            VaporwaveCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // Discover Voices
-                    VoiceNavButton(
-                        icon = Icons.Default.Search,
-                        title = "Discover Voices",
-                        description = "Browse and preview voices from Fish Audio library",
-                        onClick = onNavigateToVoiceDiscovery,
-                        enabled = isApiConfigured
-                    )
-                    
-                    // My Voices
-                    VoiceNavButton(
-                        icon = Icons.Default.Favorite,
-                        title = "My Voices",
-                        description = "Manage your favorite voices",
-                        onClick = onNavigateToCustomVoices,
-                        enabled = isApiConfigured
-                    )
-                    
-                    // Settings
-                    VoiceNavButton(
-                        icon = Icons.Default.Settings,
-                        title = "Settings",
-                        description = "Configure API key and TTS parameters",
-                        onClick = onNavigateToSettings,
-                        enabled = true
-                    )
-                    
-                    // Debug Logs
-                    VoiceNavButton(
-                        icon = androidx.compose.material.icons.Icons.Default.List,
-                        title = "Debug Logs",
-                        description = "View and share debug logs for troubleshooting",
-                        onClick = onNavigateToLogs,
-                        enabled = true
-                    )
-                }
+
+            // Navigation cards
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NavCard(
+                    icon = Icons.Rounded.Search,
+                    title = "Discover voices",
+                    description = "Browse and preview voices from the Fish Audio library",
+                    onClick = onNavigateToVoiceDiscovery,
+                    enabled = isApiConfigured
+                )
+                NavCard(
+                    icon = Icons.Rounded.Favorite,
+                    title = "My voices",
+                    description = "Manage your favorite voices and the default voice",
+                    onClick = onNavigateToCustomVoices,
+                    enabled = isApiConfigured
+                )
+                NavCard(
+                    icon = Icons.Rounded.Settings,
+                    title = "Settings",
+                    description = "API key, model, latency, language and backups",
+                    onClick = onNavigateToSettings
+                )
+                NavCard(
+                    icon = Icons.Rounded.BugReport,
+                    title = "Debug logs",
+                    description = "Requests, audio samples and text logs",
+                    onClick = onNavigateToLogs
+                )
             }
-            
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun VoiceNavButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun NavCard(
+    icon: ImageVector,
     title: String,
     description: String,
     onClick: () -> Unit,
     enabled: Boolean = true
 ) {
-    Box(
+    val contentAlpha = if (enabled) 1f else 0.45f
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                color = if (enabled) TorBoxCard.copy(alpha = 0.3f) else TorBoxCard.copy(alpha = 0.15f),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-            )
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(12.dp),
-        contentAlignment = Alignment.CenterStart
+            .alpha(contentAlpha)
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        )
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (enabled) TorBoxGreen else TorBoxText.copy(alpha = 0.5f)
-            )
-            Text(
-                text = description,
-                fontSize = 12.sp,
-                color = if (enabled) TorBoxText else TorBoxText.copy(alpha = 0.3f)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
