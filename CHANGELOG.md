@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom voice effects (reverb, echo)
 - Dark/Light theme toggle
 
+## [1.3.1] - 2026-12-15
+
+### Fixed
+- 💾 Backup import now tolerates files that were re-saved with a UTF-8 BOM or saved as UTF-16 (common when a backup passes through a text editor or cloud drive), and strips stray byte-order marks before parsing.
+- Backup import/export results and failures are now written to the app log (Debug logs → Text) with the exception type for easier diagnosis.
+
 ## [1.3.0] - 2026-12-15
 
 ### Changed

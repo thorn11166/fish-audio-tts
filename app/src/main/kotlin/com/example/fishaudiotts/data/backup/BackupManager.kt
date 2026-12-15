@@ -72,11 +72,30 @@ class BackupManager(context: Context) {
         fun encode(payload: BackupPayload): String = prettyGson.toJson(payload)
 
         /**
+         * Decodes backup file bytes to text, tolerating the encodings files pick up in the wild:
+         * plain UTF-8, UTF-8 with BOM (some editors and cloud drives add one), and UTF-16 with BOM.
+         */
+        fun decodeBackupBytes(bytes: ByteArray): String {
+            if (bytes.isEmpty()) throw IllegalArgumentException("The file is empty")
+            return when {
+                bytes.size >= 3 &&
+                    bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() ->
+                    String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
+                bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() ->
+                    String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+                bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() ->
+                    String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+                else -> String(bytes, Charsets.UTF_8)
+            }
+        }
+
+        /**
          * Parses and validates a backup file. Throws [IllegalArgumentException]
          * with a user-readable message when the file is not a usable backup.
          */
         fun parseBackupJson(json: String): BackupPayload {
-            val trimmed = json.trim()
+            // Strip any leftover byte-order mark and surrounding whitespace
+            val trimmed = json.trim().removePrefix("\uFEFF").trim()
             if (trimmed.isEmpty()) throw IllegalArgumentException("The file is empty")
 
             val root = try {

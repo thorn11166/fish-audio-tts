@@ -156,6 +156,33 @@ class BackupManagerTest {
     }
 
     @Test
+    fun decodeHandlesUtf8BomAndUtf16Files() {
+        val plain = validBackupJson.toByteArray(Charsets.UTF_8)
+        assertEquals(validBackupJson, BackupManager.decodeBackupBytes(plain))
+
+        val withBom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + plain
+        val decodedBom = BackupManager.decodeBackupBytes(withBom)
+        assertEquals("s3-pro-free", BackupManager.parseBackupJson(decodedBom).settings!!.ttsModel)
+
+        val utf16le = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + validBackupJson.toByteArray(Charsets.UTF_16LE)
+        assertEquals("sk-fish-example", BackupManager.parseBackupJson(BackupManager.decodeBackupBytes(utf16le)).settings!!.apiKey)
+
+        val utf16be = byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + validBackupJson.toByteArray(Charsets.UTF_16BE)
+        assertEquals("sk-fish-example", BackupManager.parseBackupJson(BackupManager.decodeBackupBytes(utf16be)).settings!!.apiKey)
+
+        assertTrue(
+            assertThrows(IllegalArgumentException::class.java) { BackupManager.decodeBackupBytes(ByteArray(0)) }
+                .message!!.contains("empty")
+        )
+    }
+
+    @Test
+    fun parseToleratesLeadingBomCharacter() {
+        val withBomChar = "\uFEFF$validBackupJson"
+        assertEquals("sk-fish-example", BackupManager.parseBackupJson(withBomChar).settings!!.apiKey)
+    }
+
+    @Test
     fun parseAcceptsBackupWithoutVoices() {
         val noVoices = """
             {"schemaVersion":1,"settings":{"apiKey":"sk-fish-example","ttsModel":"s3-pro"}}

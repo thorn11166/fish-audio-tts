@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.fishaudiotts.data.backup.BackupManager
 import com.example.fishaudiotts.util.Constants
+import com.example.fishaudiotts.util.FileLogger
 import com.example.fishaudiotts.util.PreferencesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ class SettingsViewModel(context: Context) : ViewModel() {
     private val appContext = context.applicationContext
     private val preferencesManager = PreferencesManager(appContext)
     private val backupManager = BackupManager(appContext)
+    private val logger = FileLogger.getInstance(appContext)
     private var changeListener: SettingsChangeListener? = null
 
     companion object {
@@ -190,8 +192,10 @@ class SettingsViewModel(context: Context) : ViewModel() {
                     }
                 }
                 _backupMessage.value = "Backup exported successfully"
+                logger.i(TAG, "Backup exported")
             } catch (e: Exception) {
                 Log.e(TAG, "Backup export failed: ${e.message}", e)
+                logger.e(TAG, "Backup export failed: ${e.message}", e)
                 _backupMessage.value = "Backup failed: ${e.message ?: "unknown error"}"
             } finally {
                 _isBackupBusy.value = false
@@ -207,11 +211,12 @@ class SettingsViewModel(context: Context) : ViewModel() {
             _isBackupBusy.value = true
             _backupMessage.value = null
             try {
-                val json = withContext(Dispatchers.IO) {
+                val bytes = withContext(Dispatchers.IO) {
                     val input = appContext.contentResolver.openInputStream(uri)
                         ?: throw IllegalStateException("Could not open the selected file")
-                    input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    input.use { it.readBytes() }
                 }
+                val json = BackupManager.decodeBackupBytes(bytes)
                 val payload = BackupManager.parseBackupJson(json)
                 backupManager.applyBackup(payload)
                 
@@ -220,12 +225,14 @@ class SettingsViewModel(context: Context) : ViewModel() {
                 _saveMessage.value = null
                 val voiceCount = payload.voices?.size ?: 0
                 _backupMessage.value = "Backup restored: settings and $voiceCount favorite voice(s)"
+                logger.i(TAG, "Backup restored: ${bytes.size} bytes, $voiceCount favorite voice(s)")
                 
                 // Let the rest of the app rebuild its API client and reload favorites
                 notifySettingsChanged()
             } catch (e: Exception) {
                 Log.e(TAG, "Backup restore failed: ${e.message}", e)
-                _backupMessage.value = "Restore failed: ${e.message ?: "unknown error"}"
+                logger.e(TAG, "Backup restore failed (${e.javaClass.simpleName}): ${e.message}", e)
+                _backupMessage.value = "Restore failed: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 _isBackupBusy.value = false
             }
