@@ -161,8 +161,9 @@ class BackupManagerTest {
             {"schemaVersion":1,"settings":{"apiKey":"sk-fish-example","ttsModel":"s3-pro"}}
         """.trimIndent()
         val parsed = BackupManager.parseBackupJson(noVoices)
-        assertTrue(parsed.voices == null)
+        assertTrue(parsed.voices!!.isEmpty())
         assertEquals("s3-pro", parsed.settings!!.ttsModel)
+        assertEquals("balanced", parsed.settings!!.latencyMode)
         assertNull(parsed.settings!!.language)
     }
 }
